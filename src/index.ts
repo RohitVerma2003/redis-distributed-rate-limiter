@@ -71,3 +71,5 @@ export function distributedRateLimiter(config: LimiterConfig) {
     }
   };
 }
+
+export type { LimiterConfig, TelemetryLog } from './types';
