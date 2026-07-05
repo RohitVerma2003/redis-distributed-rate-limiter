@@ -1,0 +1,35 @@
+{
+  "name": "redis-distributed-rate-limiter",
+  "version": "1.0.1",
+  "description": "High-performance distributed rate-limiting middleware for Express using atomic Redis Lua scripting and non-blocking telemetry hooks.",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "prepublishOnly": "npm run build"
+  },
+  "keywords": [
+    "redis",
+    "rate-limiter",
+    "distributed",
+    "express",
+    "middleware",
+    "lua",
+    "sliding-window",
+    "telemetry",
+    "api-security"
+  ],
+  "author": "Rohit Verma",
+  "license": "MIT",
+  "devDependencies": {
+    "@types/express": "^5.0.0",
+    "@types/node": "^20.0.0",
+    "typescript": "^5.0.0"
+  },
+  "peerDependencies": {
+    "redis": ">=4.0.0"
+  }
+}

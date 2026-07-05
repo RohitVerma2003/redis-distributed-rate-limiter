@@ -1,0 +1,17 @@
+// Define the shape of the data passed back to the developer for Kafka ingestion
+export interface TelemetryLog {
+  ip: string;
+  path: string;
+  method: string;
+  status: 'ALLOWED' | 'BLOCKED';
+  timestamp: number;
+  currentCount: number;
+}
+
+export interface LimiterConfig {
+  redisClient: any; // Accepts the developer's connected Redis instance
+  windowInMs: number;
+  maxRequests: number;
+  keyGenerator?: (req: Request) => string; // Optional custom key targeting (e.g., by User ID instead of IP)
+  onLog?: (log: TelemetryLog) => void;     // The asynchronous tracking hook
+}
