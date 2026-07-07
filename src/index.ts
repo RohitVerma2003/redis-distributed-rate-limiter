@@ -1,12 +1,21 @@
 import { Request, Response, NextFunction } from 'express';
 import { SLIDING_WINDOW_LUA } from './luaScript';
 import { LimiterConfig } from './types';
+import { ipKeyGenerator } from './ip';
 
 export function distributedRateLimiter(config: LimiterConfig) {
   const { redisClient, windowInMs, maxRequests, onLog } = config;
 
-  // Default key generator uses the client's IP address
-  const defaultKeyGen = (req: Request) => `ratelimit:${req.ip || req.socket.remoteAddress}`;
+  // Disable subnet masking by default, but fallback to a standard /56 boundary if toggled on
+  const limitIPv6Subnet = config.limitIPv6Subnet ?? false;
+  const ipv6Subnet = config.ipv6Subnet ?? 56;
+
+  const defaultKeyGen = (req: Request) => {
+    // Rely on express configuration setup ('trust proxy') to pull origin client addresses
+    const rawIp = req.ip || req.socket.remoteAddress || 'unknown';
+    const trackingIp = ipKeyGenerator(rawIp, limitIPv6Subnet, ipv6Subnet);
+    return `ratelimit:${trackingIp}`;
+  };
   const getKey = config.keyGenerator || defaultKeyGen;
 
   return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
@@ -55,7 +64,7 @@ export function distributedRateLimiter(config: LimiterConfig) {
             currentCount
           }));
         }
-        
+
         res.status(429).json({
           status: 429,
           error: 'Too Many Requests',

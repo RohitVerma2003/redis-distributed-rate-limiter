@@ -12,6 +12,8 @@ export interface LimiterConfig {
   redisClient: any; // Accepts the developer's connected Redis instance
   windowInMs: number;
   maxRequests: number;
+  limitIPv6Subnet?: boolean; // Toggle option to mask IPv6 subnets
+  ipv6Subnet?: number; // Mask size (express-rate-limit defaults to 56 bits)
   keyGenerator?: (req: Request) => string; // Optional custom key targeting (e.g., by User ID instead of IP)
   onLog?: (log: TelemetryLog) => void;     // The asynchronous tracking hook
 }
