@@ -2,10 +2,18 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.distributedRateLimiter = distributedRateLimiter;
 const luaScript_1 = require("./luaScript");
+const ip_1 = require("./ip");
 function distributedRateLimiter(config) {
     const { redisClient, windowInMs, maxRequests, onLog } = config;
-    // Default key generator uses the client's IP address
-    const defaultKeyGen = (req) => `ratelimit:${req.ip || req.socket.remoteAddress}`;
+    // Disable subnet masking by default, but fallback to a standard /56 boundary if toggled on
+    const limitIPv6Subnet = config.limitIPv6Subnet ?? false;
+    const ipv6Subnet = config.ipv6Subnet ?? 56;
+    const defaultKeyGen = (req) => {
+        // Rely on express configuration setup ('trust proxy') to pull origin client addresses
+        const rawIp = req.ip || req.socket.remoteAddress || 'unknown';
+        const trackingIp = (0, ip_1.ipKeyGenerator)(rawIp, limitIPv6Subnet, ipv6Subnet);
+        return `ratelimit:${trackingIp}`;
+    };
     const getKey = config.keyGenerator || defaultKeyGen;
     return async (req, res, next) => {
         // cast to any to avoid strict Request type incompatibilities across express versions

@@ -10,6 +10,8 @@ export interface LimiterConfig {
     redisClient: any;
     windowInMs: number;
     maxRequests: number;
+    limitIPv6Subnet?: boolean;
+    ipv6Subnet?: number;
     keyGenerator?: (req: Request) => string;
     onLog?: (log: TelemetryLog) => void;
 }

@@ -89,6 +89,8 @@ The `distributedRateLimiter` initialization constructor accepts the following st
 | `redisClient` | `any` | **Yes** | An open, active v4 instance connection to your Redis deployment server. |
 | `windowInMs` | `number` | **Yes** | Moving time framework window tracked in milliseconds (e.g., `60000` for 1 minute). |
 | `maxRequests` | `number` | **Yes** | Total allowed operations inside the specific time frame constraint bounds. |
+| `limitIPv6Subnet` | `boolean` | `false` | No | Toggles whether to mask native IPv6 range streams to prevent subnet address rotation exploits. |
+| `ipv6Subnet` | `number` | `56` | No | Bitmask routing depth constraints used if `limitIPv6Subnet` is enabled (replicates `express-rate-limit` defaults). |
 | `keyGenerator` | `(req) => string` | No | Overrides default key tracking logic. Allows tracking limits using authorization tokens, API keys, or User IDs instead of plain IP routing. |
 | `onLog` | `(log: TelemetryLog) => void` | No | Callback hook firing asynchronously upon execution completion. Passes complete log payload packages. |
 
