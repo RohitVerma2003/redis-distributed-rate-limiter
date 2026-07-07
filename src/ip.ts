@@ -46,9 +46,9 @@ export function ipKeyGenerator(ipString: string, limitIPv6Subnet = false, maskBi
   if (isIPv6(normalized)) {
     if (!limitIPv6Subnet) return normalized;
     try {
-      const v6 = new Address6(normalized);
+      const v6 = new Address6(`${normalized}/${maskBits}`);
       // Generate a new Address6 instance bounded by the subnet mask size constraints
-      const masked = new Address6(v6.mask(maskBits));
+      const masked = v6.startAddress()
       return `${masked.correctForm()}/${maskBits}`; // e.g. "2001:db8::/56"
     } catch {
       return normalized;
