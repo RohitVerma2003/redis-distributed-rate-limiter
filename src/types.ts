@@ -14,6 +14,7 @@ export interface LimiterConfig {
   maxRequests: number;
   limitIPv6Subnet?: boolean; // Toggle option to mask IPv6 subnets
   ipv6Subnet?: number; // Mask size (express-rate-limit defaults to 56 bits)
+  trustedProxies?: string[]; // Trusted upstream proxy IP/CIDR list
   keyGenerator?: (req: Request) => string; // Optional custom key targeting (e.g., by User ID instead of IP)
   onLog?: (log: TelemetryLog) => void;     // The asynchronous tracking hook
 }

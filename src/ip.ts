@@ -1,5 +1,25 @@
 import { isIPv4, isIPv6 } from 'node:net';
 import { Address4, Address6 } from 'ip-address';
+import { validations } from './validations';
+
+/**
+ * Evaluates whether an IP address string falls inside a specified CIDR subnet block.
+ */
+function isIpInSubnet(ip: string, subnetCIDR: string): boolean {
+  try {
+    if (isIPv4(ip) && subnetCIDR.includes('.')) {
+      if (!subnetCIDR.includes('/')) return ip === subnetCIDR;
+      return new Address4(ip).isInSubnet(new Address4(subnetCIDR));
+    }
+    if (isIPv6(ip) && subnetCIDR.includes(':')) {
+      if (!subnetCIDR.includes('/')) return new Address6(ip).correctForm() === new Address6(subnetCIDR).correctForm();
+      return new Address6(ip).isInSubnet(new Address6(subnetCIDR));
+    }
+  } catch {
+    // Catch structural layout parsing anomalies
+  }
+  return false;
+}
 
 /**
  * Robust IP Normalizer.
@@ -32,6 +52,44 @@ export function normalizeIp(ipString: string): string {
   }
 
   return 'unknown';
+}
+
+/**
+ * Securely extracts the client IP address by checking trusted proxy boundaries from right to left.
+ */
+export function getClientIpSecurely(req: any, trustedProxies?: string[]): string {
+  // Execute environment assertions on incoming requests
+  validations.xForwardedForHeader(req, trustedProxies);
+  validations.forwardedHeader(req);
+
+  const immediateSocketIp = normalizeIp(req.socket?.remoteAddress || '');
+  const xForwardedFor = req.headers['x-forwarded-for'];
+
+  if (!xForwardedFor || typeof xForwardedFor !== 'string' || !trustedProxies || trustedProxies.length === 0) {
+    return immediateSocketIp;
+  }
+
+  // Parse proxy hops out securely
+  const hops = xForwardedFor.split(',').map(ip => normalizeIp(ip.trim()));
+  hops.push(immediateSocketIp);
+
+  let trueClientIp = immediateSocketIp;
+
+  for (let i = hops.length - 1; i >= 0; i--) {
+    const currentHop = hops[i];
+    const isHopTrusted = trustedProxies.some(proxyCIDR => isIpInSubnet(currentHop!, proxyCIDR));
+
+    if (isHopTrusted) {
+      if (i > 0) {
+        trueClientIp = hops[i - 1]!;
+      }
+    } else {
+      trueClientIp = currentHop!;
+      break;
+    }
+  }
+
+  return trueClientIp;
 }
 
 /**

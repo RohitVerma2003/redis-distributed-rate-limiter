@@ -1,18 +1,19 @@
 import { Request, Response, NextFunction } from 'express';
 import { SLIDING_WINDOW_LUA } from './luaScript';
 import { LimiterConfig } from './types';
-import { ipKeyGenerator } from './ip';
+import { getClientIpSecurely, ipKeyGenerator } from './ip';
 
 export function distributedRateLimiter(config: LimiterConfig) {
-  const { redisClient, windowInMs, maxRequests, onLog } = config;
+  const { redisClient, windowInMs, maxRequests, onLog, trustedProxies } = config;
 
   // Disable subnet masking by default, but fallback to a standard /56 boundary if toggled on
   const limitIPv6Subnet = config.limitIPv6Subnet ?? false;
   const ipv6Subnet = config.ipv6Subnet ?? 56;
 
   const defaultKeyGen = (req: Request) => {
-    // Rely on express configuration setup ('trust proxy') to pull origin client addresses
-    const rawIp = req.ip || req.socket.remoteAddress || 'unknown';
+    // 1. Securely extract the true origin client IP by parsing proxies right-to-left
+    const rawIp = getClientIpSecurely(req, trustedProxies);
+    // 2. Generate the tracking key wrapper (handling potential v6 subnets)
     const trackingIp = ipKeyGenerator(rawIp, limitIPv6Subnet, ipv6Subnet);
     return `ratelimit:${trackingIp}`;
   };
@@ -22,6 +23,9 @@ export function distributedRateLimiter(config: LimiterConfig) {
     // cast to any to avoid strict Request type incompatibilities across express versions
     const key = getKey(req as any);
     const now = Date.now();
+
+    // Extract the secure, un-spoofable client IP for downstream telemetry audit records
+    const clientIp = getClientIpSecurely(req, trustedProxies);
 
     try {
       // Execute the atomic Lua script in Redis
@@ -43,7 +47,7 @@ export function distributedRateLimiter(config: LimiterConfig) {
         // Trigger telemetry asynchronously without pausing the application cycle
         if (onLog) {
           process.nextTick(() => onLog({
-            ip: req.ip || 'unknown',
+            ip: clientIp,
             path: req.path,
             method: req.method,
             status: 'ALLOWED',
@@ -56,7 +60,7 @@ export function distributedRateLimiter(config: LimiterConfig) {
         // Block the request if the threshold is breached
         if (onLog) {
           process.nextTick(() => onLog({
-            ip: req.ip || 'unknown',
+            ip: clientIp,
             path: req.path,
             method: req.method,
             status: 'BLOCKED',
