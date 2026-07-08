@@ -89,10 +89,27 @@ The `distributedRateLimiter` initialization constructor accepts the following st
 | `redisClient` | `any` | **Yes** | An open, active v4 instance connection to your Redis deployment server. |
 | `windowInMs` | `number` | **Yes** | Moving time framework window tracked in milliseconds (e.g., `60000` for 1 minute). |
 | `maxRequests` | `number` | **Yes** | Total allowed operations inside the specific time frame constraint bounds. |
+| `trustedProxies` | `string[]` | `[]` | No | List of trusted proxy IPs or CIDR subnets (e.g., `['127.0.0.1', '10.0.0.0/8']`). Essential for blocking IP header spoofing behind Nginx, AWS, or Cloudflare. |
 | `limitIPv6Subnet` | `boolean` | `false` | No | Toggles whether to mask native IPv6 range streams to prevent subnet address rotation exploits. |
 | `ipv6Subnet` | `number` | `56` | No | Bitmask routing depth constraints used if `limitIPv6Subnet` is enabled (replicates `express-rate-limit` defaults). |
 | `keyGenerator` | `(req) => string` | No | Overrides default key tracking logic. Allows tracking limits using authorization tokens, API keys, or User IDs instead of plain IP routing. |
 | `onLog` | `(log: TelemetryLog) => void` | No | Callback hook firing asynchronously upon execution completion. Passes complete log payload packages. |
+
+### 🔒 Securing behind Reverse Proxies (Nginx, Cloudflare, AWS ALB)
+
+If your application sits behind a load balancer or proxy layer, provide your proxy IP blocks to the `trustedProxies` parameter array. This forces the middleware to safely evaluate the network traversal chain from right-to-left, preventing clients from spoofing their location via artificial `X-Forwarded-For` entries.
+
+```javascript
+import { distributedRateLimiter } from 'redis-distributed-rate-limiter';
+
+const limiter = distributedRateLimiter({
+  redisClient: myRedisInstance,
+  windowInMs: 60000,
+  maxRequests: 100,
+  // Define your trusted infrastructure boundaries
+  trustedProxies: ['127.0.0.1', '10.0.0.0/8'], 
+  limitIPv6Subnet: true
+});
 
 ---
 
