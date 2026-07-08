@@ -12,6 +12,7 @@ export interface LimiterConfig {
     maxRequests: number;
     limitIPv6Subnet?: boolean;
     ipv6Subnet?: number;
+    trustedProxies?: string[];
     keyGenerator?: (req: Request) => string;
     onLog?: (log: TelemetryLog) => void;
 }

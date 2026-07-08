@@ -5,6 +5,10 @@
  */
 export declare function normalizeIp(ipString: string): string;
 /**
+ * Securely extracts the client IP address by checking trusted proxy boundaries from right to left.
+ */
+export declare function getClientIpSecurely(req: any, trustedProxies?: string[]): string;
+/**
  * Standardized IP key builder replicating express-rate-limit's strategy.
  * Keeps IPv4 intact, while compressing IPv6 addresses down into subnet CIDR keys.
  */
