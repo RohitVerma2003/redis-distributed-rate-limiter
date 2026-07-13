@@ -1,7 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
-import { SLIDING_WINDOW_LUA } from './luaScript';
 import { LimiterConfig } from './types';
 import { getClientIpSecurely, ipKeyGenerator } from './ip';
+import { getStrategyScript } from './strategies/factory';
 
 export function distributedRateLimiter(config: LimiterConfig) {
   const { redisClient, windowInMs, maxRequests, onLog, trustedProxies } = config;
@@ -9,6 +9,11 @@ export function distributedRateLimiter(config: LimiterConfig) {
   // Disable subnet masking by default, but fallback to a standard /56 boundary if toggled on
   const limitIPv6Subnet = config.limitIPv6Subnet ?? false;
   const ipv6Subnet = config.ipv6Subnet ?? 56;
+
+  // Default to the Phase 1 algorithm so existing installs behave identically
+  // if they upgrade without setting the new `algorithm` field.
+  const algorithm = config.algorithm ?? 'SLIDING_LOG';
+  const script = getStrategyScript(algorithm);
 
   const defaultKeyGen = (req: Request) => {
     // 1. Securely extract the true origin client IP by parsing proxies right-to-left
@@ -30,7 +35,7 @@ export function distributedRateLimiter(config: LimiterConfig) {
     try {
       // Execute the atomic Lua script in Redis
       // eval(script, numKeys, keys, args)
-      const result = await redisClient.eval(SLIDING_WINDOW_LUA, {
+      const result = await redisClient.eval(script, {
         keys: [key],
         arguments: [now.toString(), windowInMs.toString(), maxRequests.toString()]
       }) as [number, number];
