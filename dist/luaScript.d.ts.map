@@ -1,1 +1,1 @@
-{"version":3,"file":"luaScript.d.ts","sourceRoot":"","sources":["../src/luaScript.ts"],"names":[],"mappings":"AAAA,eAAO,MAAM,kBAAkB,23BAuB9B,CAAC"}
+{"version":3,"file":"luaScript.d.ts","sourceRoot":"","sources":["../src/luaScript.ts"],"names":[],"mappings":"AA4BA,OAAO,EAAE,eAAe,IAAI,kBAAkB,EAAE,MAAM,yBAAyB,CAAC"}

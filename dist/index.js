@@ -1,13 +1,17 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.distributedRateLimiter = distributedRateLimiter;
-const luaScript_1 = require("./luaScript");
 const ip_1 = require("./ip");
+const factory_1 = require("./strategies/factory");
 function distributedRateLimiter(config) {
     const { redisClient, windowInMs, maxRequests, onLog, trustedProxies } = config;
     // Disable subnet masking by default, but fallback to a standard /56 boundary if toggled on
     const limitIPv6Subnet = config.limitIPv6Subnet ?? false;
     const ipv6Subnet = config.ipv6Subnet ?? 56;
+    // Default to the Phase 1 algorithm so existing installs behave identically
+    // if they upgrade without setting the new `algorithm` field.
+    const algorithm = config.algorithm ?? 'SLIDING_LOG';
+    const script = (0, factory_1.getStrategyScript)(algorithm);
     const defaultKeyGen = (req) => {
         // 1. Securely extract the true origin client IP by parsing proxies right-to-left
         const rawIp = (0, ip_1.getClientIpSecurely)(req, trustedProxies);
@@ -25,7 +29,7 @@ function distributedRateLimiter(config) {
         try {
             // Execute the atomic Lua script in Redis
             // eval(script, numKeys, keys, args)
-            const result = await redisClient.eval(luaScript_1.SLIDING_WINDOW_LUA, {
+            const result = await redisClient.eval(script, {
                 keys: [key],
                 arguments: [now.toString(), windowInMs.toString(), maxRequests.toString()]
             });

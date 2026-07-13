@@ -1,3 +1,4 @@
+export type RateLimitAlgorithm = 'SLIDING_LOG' | 'SLIDING_COUNTER' | 'TOKEN_BUCKET';
 export interface TelemetryLog {
     ip: string;
     path: string;
@@ -10,6 +11,7 @@ export interface LimiterConfig {
     redisClient: any;
     windowInMs: number;
     maxRequests: number;
+    algorithm?: RateLimitAlgorithm;
     limitIPv6Subnet?: boolean;
     ipv6Subnet?: number;
     trustedProxies?: string[];
